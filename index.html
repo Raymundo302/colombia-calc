@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>COP ↔ USD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold: #D4A843;
+  --gold-dim: #a07e30;
+  --gold-bright: #f0c860;
+  --obsidian: #0d0e12;
+  --surface: #161820;
+  --surface-2: #1e2028;
+  --surface-3: #262830;
+  --border: #2a2c36;
+  --border-light: #3a3c48;
+  --text: #e8e4dc;
+  --text-dim: #8a8880;
+  --text-muted: #5a5850;
+  --blue: #4a8ec8;
+  --blue-dim: #2a5a80;
+  --red-soft: #c86a5a;
+  --green-soft: #6ac878;
+  --cop-color: #D4A843;
+  --usd-color: #6ac878;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  background: var(--obsidian);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--obsidian);
+  padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 24px);
+  max-width: 480px;
+  margin: 0 auto;
+  overflow-x: hidden;
+}
+
+/* ─── Header ─── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0 20px;
+}
+.header-left {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-family: 'DM Mono', monospace;
+  font-weight: 500; font-size: 14px; color: var(--obsidian);
+  letter-spacing: -0.5px;
+}
+.header-title {
+  font-size: 18px; font-weight: 600; letter-spacing: -0.3px;
+}
+.header-title span { color: var(--gold); }
+.header-flag {
+  font-size: 22px; line-height: 1;
+}
+
+/* ─── Sections ─── */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  position: relative;
+}
+.section-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-label::after {
+  content: ''; flex: 1; height: 1px;
+  background: var(--border);
+}
+
+/* ─── Rate Section ─── */
+.rate-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.rate-row:last-child { margin-bottom: 0; }
+.rate-label {
+  font-size: 11px; font-weight: 500; color: var(--text-dim);
+  min-width: 58px; flex-shrink: 0;
+}
+.rate-input-wrap {
+  flex: 1; position: relative;
+}
+.rate-input {
+  width: 100%; padding: 12px 14px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--gold-bright); font-family: 'DM Mono', monospace;
+  font-size: 18px; font-weight: 500;
+  outline: none; transition: border-color 0.2s;
+}
+.rate-input:focus { border-color: var(--gold-dim); }
+.rate-input::placeholder { color: var(--text-muted); }
+.rate-prefix {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted);
+  pointer-events: none;
+}
+.rate-input.has-prefix { padding-left: 42px; }
+
+.rate-fetch-btn {
+  width: 44px; height: 44px; flex-shrink: 0;
+  background: var(--surface-3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); cursor: pointer;
+  display: grid; place-items: center;
+  color: var(--text-dim); font-size: 18px;
+  transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+}
+.rate-fetch-btn:active {
+  background: var(--gold-dim); color: var(--obsidian);
+  transform: scale(0.92);
+}
+.rate-fetch-btn.loading svg { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.rate-fetch-btn svg {
+  width: 20px; height: 20px; transition: transform 0.2s;
+}
+
+.rate-source {
+  font-size: 9px; color: var(--text-muted); margin-top: 6px;
+  font-family: 'DM Mono', monospace; letter-spacing: 0.5px;
+}
+
+/* Vendor toggle */
+.vendor-toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0 0;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.vendor-toggle-label {
+  font-size: 12px; color: var(--text-dim); font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+}
+.vendor-toggle-label .icon { font-size: 14px; }
+
+/* Toggle switch */
+.toggle {
+  width: 46px; height: 26px; border-radius: 13px;
+  background: var(--surface-3); border: 1px solid var(--border);
+  cursor: pointer; position: relative;
+  transition: background 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+.toggle.on {
+  background: var(--gold-dim); border-color: var(--gold);
+}
+.toggle .knob {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--text-dim);
+  position: absolute; top: 2px; left: 2px;
+  transition: transform 0.25s, background 0.25s;
+}
+.toggle.on .knob {
+  transform: translateX(20px);
+  background: var(--gold-bright);
+}
+
+.vendor-rate-row {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transition: max-height 0.35s ease, opacity 0.25s ease, margin 0.35s ease;
+  margin-top: 0;
+}
+.vendor-rate-row.open {
+  max-height: 80px;
+  opacity: 1;
+  margin-top: 12px;
+}
+
+/* ─── Converter ─── */
+.converter-field {
+  margin-bottom: 12px;
+  position: relative;
+}
+.converter-field:last-of-type { margin-bottom: 0; }
+.converter-currency-tag {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  pointer-events: none; z-index: 1;
+}
+.converter-currency-tag.cop { color: var(--cop-color); }
+.converter-currency-tag.usd { color: var(--usd-color); }
+
+.converter-input {
+  width: 100%; padding: 16px 14px 16px 52px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text); font-family: 'DM Mono', monospace;
+  font-size: 22px; font-weight: 500;
+  outline: none; transition: border-color 0.2s;
+}
+.converter-input:focus { border-color: var(--gold-dim); }
+.converter-input::placeholder { color: var(--text-muted); font-size: 16px; }
+
+.converter-swap {
+  display: flex; justify-content: center; margin: -4px 0;
+  position: relative; z-index: 2;
+}
+.swap-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface-3); border: 1px solid var(--border);
+  cursor: pointer; display: grid; place-items: center;
+  color: var(--text-dim); font-size: 16px;
+  transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+}
+.swap-btn:active {
+  background: var(--gold-dim); color: var(--obsidian);
+  transform: scale(0.9) rotate(180deg);
+}
+.swap-btn svg { width: 16px; height: 16px; }
+
+/* Vendor comparison */
+.vendor-comparison {
+  overflow: hidden;
+  max-height: 0; opacity: 0;
+  transition: max-height 0.35s ease, opacity 0.25s ease, margin 0.35s ease;
+  margin-top: 0;
+}
+.vendor-comparison.open {
+  max-height: 120px; opacity: 1; margin-top: 12px;
+}
+.comparison-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  border-left: 3px solid var(--border-light);
+}
+.comparison-row:last-child { margin-bottom: 0; }
+.comparison-row .comp-label {
+  font-size: 10px; color: var(--text-muted); font-weight: 500;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.comparison-row .comp-value {
+  font-family: 'DM Mono', monospace; font-size: 13px;
+  color: var(--text-dim);
+}
+.comparison-row.vendor-row {
+  border-left-color: var(--gold-dim);
+}
+.comparison-row.vendor-row .comp-value {
+  color: var(--gold);
+}
+.comparison-row.diff .comp-value {
+  color: var(--red-soft); font-size: 11px;
+}
+
+/* ─── Split & Tip ─── */
+.bill-input-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.bill-input-wrap {
+  flex: 1; position: relative;
+}
+.bill-currency-tag {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  color: var(--cop-color); pointer-events: none;
+}
+.bill-input {
+  width: 100%; padding: 14px 14px 14px 50px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text); font-family: 'DM Mono', monospace;
+  font-size: 20px; font-weight: 500;
+  outline: none; transition: border-color 0.2s;
+}
+.bill-input:focus { border-color: var(--gold-dim); }
+.bill-input::placeholder { color: var(--text-muted); font-size: 14px; }
+
+.people-row {
+  margin-bottom: 16px;
+}
+.people-label {
+  font-size: 11px; color: var(--text-dim); font-weight: 500;
+  margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.people-grid {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+}
+.people-btn {
+  height: 42px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  cursor: pointer; font-family: 'Outfit', sans-serif;
+  font-size: 15px; font-weight: 500; color: var(--text-dim);
+  transition: all 0.15s; -webkit-tap-highlight-color: transparent;
+}
+.people-btn:active { transform: scale(0.93); }
+.people-btn.active {
+  background: var(--blue-dim); border-color: var(--blue);
+  color: #fff;
+}
+
+.tip-label {
+  font-size: 11px; color: var(--text-dim); font-weight: 500;
+  margin-bottom: 8px;
+}
+.tip-row {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  margin-bottom: 16px;
+}
+.tip-btn {
+  height: 42px; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  cursor: pointer; font-family: 'Outfit', sans-serif;
+  font-size: 13px; font-weight: 500; color: var(--text-dim);
+  transition: all 0.15s; -webkit-tap-highlight-color: transparent;
+}
+.tip-btn:active { transform: scale(0.93); }
+.tip-btn.active {
+  background: var(--gold-dim); border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.custom-tip-row {
+  overflow: hidden;
+  max-height: 0; opacity: 0;
+  transition: max-height 0.3s ease, opacity 0.2s ease, margin 0.3s ease;
+  margin-top: 0; margin-bottom: 0;
+}
+.custom-tip-row.open {
+  max-height: 60px; opacity: 1; margin-top: -8px; margin-bottom: 12px;
+}
+.custom-tip-input-wrap {
+  position: relative; width: 120px;
+  margin: 0 auto;
+}
+.custom-tip-input {
+  width: 100%; padding: 10px 28px 10px 14px;
+  background: var(--surface-2); border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-sm);
+  color: var(--gold-bright); font-family: 'DM Mono', monospace;
+  font-size: 16px; text-align: center;
+  outline: none;
+}
+.custom-tip-suffix {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: 14px;
+  pointer-events: none;
+}
+
+/* Results */
+.results {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.result-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 6px 0;
+}
+.result-label {
+  font-size: 12px; color: var(--text-dim); font-weight: 400;
+}
+.result-values {
+  text-align: right;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+}
+.result-cop {
+  font-family: 'DM Mono', monospace; font-size: 16px;
+  font-weight: 500; color: var(--text);
+}
+.result-usd {
+  font-family: 'DM Mono', monospace; font-size: 12px;
+  color: var(--usd-color); opacity: 0.7;
+}
+
+.result-row.total {
+  padding: 12px 0 6px;
+  margin-top: 4px;
+  border-top: 1px dashed var(--border-light);
+}
+.result-row.total .result-label {
+  font-size: 13px; font-weight: 600; color: var(--text);
+}
+.result-row.total .result-cop {
+  font-size: 20px; color: var(--gold-bright);
+}
+.result-row.total .result-usd {
+  font-size: 13px;
+}
+
+.result-row.per-person {
+  padding: 10px 14px;
+  margin-top: 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-dim);
+}
+.result-row.per-person .result-label {
+  font-size: 13px; font-weight: 600; color: var(--gold);
+}
+.result-row.per-person .result-cop {
+  font-size: 20px; color: #fff;
+}
+.result-row.per-person .result-usd {
+  font-size: 13px; opacity: 0.9;
+}
+
+/* ─── Utilities ─── */
+.hidden { display: none !important; }
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+input[type="number"] { -moz-appearance: textfield; }
+
+/* Subtle entrance */
+.section {
+  animation: slideUp 0.4s ease both;
+}
+.section:nth-child(2) { animation-delay: 0.05s; }
+.section:nth-child(3) { animation-delay: 0.1s; }
+.section:nth-child(4) { animation-delay: 0.15s; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Status toast */
+.toast {
+  position: fixed; bottom: calc(var(--safe-bottom) + 20px);
+  left: 50%; transform: translateX(-50%) translateY(60px);
+  padding: 10px 20px; border-radius: 20px;
+  background: var(--surface-3); border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 12px; font-weight: 500;
+  pointer-events: none; opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* Prevent zoom on iOS */
+@supports (-webkit-touch-callout: none) {
+  input, select { font-size: 16px !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">C$</div>
+    <div class="header-title">Colombia <span>Calc</span></div>
+  </div>
+  <div class="header-flag">🇨🇴</div>
+</div>
+
+<!-- RATE -->
+<div class="section" id="rateSection">
+  <div class="section-label">Exchange Rate</div>
+  <div class="rate-row">
+    <span class="rate-label">Market</span>
+    <div class="rate-input-wrap">
+      <span class="rate-prefix">1 $ =</span>
+      <input type="number" class="rate-input has-prefix" id="marketRate" placeholder="4200" inputmode="decimal">
+    </div>
+    <button class="rate-fetch-btn" id="fetchBtn" onclick="fetchRate()" aria-label="Fetch rate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+    </button>
+  </div>
+  <div class="rate-source" id="rateSource"></div>
+  <div class="vendor-toggle-row">
+    <span class="vendor-toggle-label"><span class="icon">🏪</span> Vendor rate</span>
+    <div class="toggle" id="vendorToggle" onclick="toggleVendor()">
+      <div class="knob"></div>
+    </div>
+  </div>
+  <div class="vendor-rate-row" id="vendorRateRow">
+    <div class="rate-row">
+      <span class="rate-label">Vendor</span>
+      <div class="rate-input-wrap">
+        <span class="rate-prefix">1 $ =</span>
+        <input type="number" class="rate-input has-prefix" id="vendorRate" placeholder="4000" inputmode="decimal" oninput="recalcAll()">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONVERTER -->
+<div class="section">
+  <div class="section-label">Convert</div>
+  <div class="converter-field">
+    <span class="converter-currency-tag usd">USD</span>
+    <input type="text" class="converter-input" id="usdInput" placeholder="0.00" inputmode="decimal" oninput="onUsdInput()">
+  </div>
+  <div class="converter-swap">
+    <button class="swap-btn" onclick="swapConvert()" aria-label="Swap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 12l-4-4m4 4l4-4M17 8v12m0-12l4 4m-4-4l-4 4"/></svg>
+    </button>
+  </div>
+  <div class="converter-field">
+    <span class="converter-currency-tag cop">COP</span>
+    <input type="text" class="converter-input" id="copInput" placeholder="0" inputmode="decimal" oninput="onCopInput()">
+  </div>
+  <div class="vendor-comparison" id="vendorComparison">
+    <div class="comparison-row">
+      <span class="comp-label">Market rate</span>
+      <span class="comp-value" id="compMarket">—</span>
+    </div>
+    <div class="comparison-row vendor-row">
+      <span class="comp-label">Vendor rate</span>
+      <span class="comp-value" id="compVendor">—</span>
+    </div>
+    <div class="comparison-row diff">
+      <span class="comp-label">You lose</span>
+      <span class="comp-value" id="compDiff">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- SPLIT & TIP -->
+<div class="section">
+  <div class="section-label">Split &amp; Tip</div>
+  <div class="bill-input-row">
+    <div class="bill-input-wrap">
+      <span class="bill-currency-tag">COP</span>
+      <input type="text" class="bill-input" id="billInput" placeholder="0" inputmode="decimal" oninput="onBillInput()">
+    </div>
+  </div>
+
+  <div class="people-row">
+    <div class="people-label">👥 People</div>
+    <div class="people-grid" id="peopleGrid"></div>
+  </div>
+
+  <div class="tip-label">Tip</div>
+  <div class="tip-row" id="tipRow"></div>
+  <div class="custom-tip-row" id="customTipRow">
+    <div class="custom-tip-input-wrap">
+      <input type="number" class="custom-tip-input" id="customTipInput" placeholder="0" inputmode="decimal" oninput="onCustomTip()">
+      <span class="custom-tip-suffix">%</span>
+    </div>
+  </div>
+
+  <div class="results" id="splitResults">
+    <div class="result-row">
+      <span class="result-label">Subtotal</span>
+      <div class="result-values">
+        <span class="result-cop" id="resBill">—</span>
+        <span class="result-usd" id="resBillUsd"></span>
+      </div>
+    </div>
+    <div class="result-row">
+      <span class="result-label">Tip</span>
+      <div class="result-values">
+        <span class="result-cop" id="resTip">—</span>
+        <span class="result-usd" id="resTipUsd"></span>
+      </div>
+    </div>
+    <div class="result-row total">
+      <span class="result-label">Total</span>
+      <div class="result-values">
+        <span class="result-cop" id="resTotal">—</span>
+        <span class="result-usd" id="resTotalUsd"></span>
+      </div>
+    </div>
+    <div class="result-row per-person" id="perPersonRow">
+      <span class="result-label">Per person</span>
+      <div class="result-values">
+        <span class="result-cop" id="resPerson">—</span>
+        <span class="result-usd" id="resPersonUsd"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───
+let marketRate = 0;
+let vendorEnabled = false;
+let vendorRate = 0;
+let people = 2;
+let tipPercent = 10;
+let customTipActive = false;
+let lastConvertDir = 'usd'; // 'usd' or 'cop'
+
+// ─── Format helpers ───
+function fmtCOP(n) {
+  if (isNaN(n) || n === 0) return '$ 0';
+  const rounded = Math.round(n);
+  // Colombian style: period separators
+  const str = Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (rounded < 0 ? '-' : '') + '$ ' + str;
+}
+function fmtUSD(n) {
+  if (isNaN(n)) return '$0.00';
+  return '$' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function getActiveRate() {
+  return vendorEnabled && vendorRate > 0 ? vendorRate : marketRate;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─── Rate fetching ───
+async function fetchRate() {
+  const btn = document.getElementById('fetchBtn');
+  btn.classList.add('loading');
+  try {
+    // Try exchangerate-api first (free, no key)
+    const resp = await fetch('https://open.er-api.com/v6/latest/USD');
+    const data = await resp.json();
+    if (data.result === 'success' && data.rates && data.rates.COP) {
+      marketRate = data.rates.COP;
+      document.getElementById('marketRate').value = Math.round(marketRate);
+      const d = new Date(data.time_last_update_utc);
+      document.getElementById('rateSource').textContent =
+        `Updated ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · open.er-api.com`;
+      showToast('✓ Rate updated');
+      recalcAll();
+    } else {
+      throw new Error('bad response');
+    }
+  } catch (e) {
+    showToast('Could not fetch rate');
+    console.error(e);
+  }
+  btn.classList.remove('loading');
+}
+
+document.getElementById('marketRate').addEventListener('input', () => {
+  marketRate = parseFloat(document.getElementById('marketRate').value) || 0;
+  document.getElementById('rateSource').textContent = 'Manual entry';
+  recalcAll();
+});
+
+// ─── Vendor toggle ───
+function toggleVendor() {
+  vendorEnabled = !vendorEnabled;
+  document.getElementById('vendorToggle').classList.toggle('on', vendorEnabled);
+  document.getElementById('vendorRateRow').classList.toggle('open', vendorEnabled);
+  document.getElementById('vendorComparison').classList.toggle('open', vendorEnabled);
+  if (vendorEnabled) {
+    vendorRate = parseFloat(document.getElementById('vendorRate').value) || 0;
+  }
+  recalcAll();
+}
+
+// ─── Converter ───
+function stripFormat(s) {
+  // Remove everything except digits, commas, periods used as decimal
+  return s.replace(/[^0-9.,]/g, '').replace(/\./g, '').replace(',', '.');
+}
+
+function onUsdInput() {
+  lastConvertDir = 'usd';
+  const raw = document.getElementById('usdInput').value.replace(/[^0-9.]/g, '');
+  const usd = parseFloat(raw) || 0;
+  const rate = getActiveRate();
+  if (rate > 0) {
+    const cop = usd * rate;
+    document.getElementById('copInput').value = cop > 0 ? fmtCOPraw(cop) : '';
+  }
+  updateComparison(usd, 'usd');
+}
+
+function onCopInput() {
+  lastConvertDir = 'cop';
+  const raw = document.getElementById('copInput').value.replace(/[^0-9]/g, '');
+  const cop = parseFloat(raw) || 0;
+  const rate = getActiveRate();
+  if (rate > 0) {
+    const usd = cop / rate;
+    document.getElementById('usdInput').value = usd > 0 ? usd.toFixed(2) : '';
+  }
+  updateComparison(cop, 'cop');
+}
+
+function fmtCOPraw(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function updateComparison(amount, dir) {
+  if (!vendorEnabled || marketRate <= 0) return;
+  const vr = vendorRate || marketRate;
+
+  let marketResult, vendorResult;
+  if (dir === 'usd') {
+    marketResult = fmtCOP(amount * marketRate);
+    vendorResult = fmtCOP(amount * vr);
+    const diff = Math.abs(amount * marketRate - amount * vr);
+    document.getElementById('compMarket').textContent = marketResult;
+    document.getElementById('compVendor').textContent = vendorResult;
+    document.getElementById('compDiff').textContent = diff > 0 ? fmtCOP(diff) : '—';
+  } else {
+    marketResult = fmtUSD(amount / marketRate);
+    vendorResult = fmtUSD(amount / vr);
+    const diff = Math.abs(amount / vr - amount / marketRate);
+    document.getElementById('compMarket').textContent = marketResult;
+    document.getElementById('compVendor').textContent = vendorResult;
+    document.getElementById('compDiff').textContent = diff > 0.005 ? fmtUSD(diff) : '—';
+  }
+}
+
+function swapConvert() {
+  const usdEl = document.getElementById('usdInput');
+  const copEl = document.getElementById('copInput');
+  const tmpU = usdEl.value;
+  const tmpC = copEl.value;
+  usdEl.value = '';
+  copEl.value = '';
+  if (lastConvertDir === 'usd') {
+    copEl.value = tmpC;
+    onCopInput();
+  } else {
+    usdEl.value = tmpU;
+    onUsdInput();
+  }
+}
+
+// ─── People ───
+function buildPeopleGrid() {
+  const grid = document.getElementById('peopleGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= 12; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'people-btn' + (i === people ? ' active' : '');
+    btn.textContent = i;
+    btn.onclick = () => {
+      people = i;
+      grid.querySelectorAll('.people-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      calcSplit();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+// ─── Tip ───
+const TIP_OPTIONS = [0, 10, 15, 20, 'Custom'];
+function buildTipRow() {
+  const row = document.getElementById('tipRow');
+  row.innerHTML = '';
+  TIP_OPTIONS.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'tip-btn';
+    const isCustom = opt === 'Custom';
+    btn.textContent = isCustom ? '...' : opt + '%';
+
+    if (isCustom && customTipActive) btn.classList.add('active');
+    else if (!isCustom && !customTipActive && opt === tipPercent) btn.classList.add('active');
+
+    btn.onclick = () => {
+      if (isCustom) {
+        customTipActive = true;
+        tipPercent = parseFloat(document.getElementById('customTipInput').value) || 0;
+      } else {
+        customTipActive = false;
+        tipPercent = opt;
+      }
+      document.getElementById('customTipRow').classList.toggle('open', customTipActive);
+      row.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      calcSplit();
+    };
+    row.appendChild(btn);
+  });
+}
+
+function onCustomTip() {
+  if (customTipActive) {
+    tipPercent = parseFloat(document.getElementById('customTipInput').value) || 0;
+    calcSplit();
+  }
+}
+
+// ─── Bill input ───
+function onBillInput() {
+  // Format as you type with COP periods
+  const el = document.getElementById('billInput');
+  const raw = el.value.replace(/[^0-9]/g, '');
+  const num = parseInt(raw) || 0;
+  // Preserve cursor position
+  const pos = el.selectionStart;
+  const prevLen = el.value.length;
+  el.value = num > 0 ? fmtCOPraw(num) : '';
+  const newLen = el.value.length;
+  const newPos = Math.max(0, pos + (newLen - prevLen));
+  el.setSelectionRange(newPos, newPos);
+  calcSplit();
+}
+
+// ─── Calculate split ───
+function calcSplit() {
+  const raw = document.getElementById('billInput').value.replace(/[^0-9]/g, '');
+  const bill = parseInt(raw) || 0;
+  const rate = getActiveRate();
+
+  const tip = Math.round(bill * tipPercent / 100);
+  const total = bill + tip;
+  const perPerson = people > 0 ? Math.ceil(total / people) : total;
+
+  document.getElementById('resBill').textContent = fmtCOP(bill);
+  document.getElementById('resTip').textContent = fmtCOP(tip);
+  document.getElementById('resTotal').textContent = fmtCOP(total);
+  document.getElementById('resPerson').textContent = fmtCOP(perPerson);
+
+  if (rate > 0) {
+    document.getElementById('resBillUsd').textContent = '≈ ' + fmtUSD(bill / rate);
+    document.getElementById('resTipUsd').textContent = '≈ ' + fmtUSD(tip / rate);
+    document.getElementById('resTotalUsd').textContent = '≈ ' + fmtUSD(total / rate);
+    document.getElementById('resPersonUsd').textContent = '≈ ' + fmtUSD(perPerson / rate);
+  } else {
+    document.querySelectorAll('.result-usd').forEach(el => el.textContent = '');
+  }
+
+  // Show/hide per person row
+  document.getElementById('perPersonRow').style.display = people > 1 ? '' : 'none';
+}
+
+// ─── Recalc everything ───
+function recalcAll() {
+  vendorRate = parseFloat(document.getElementById('vendorRate').value) || 0;
+  // Re-run converter
+  if (lastConvertDir === 'usd') onUsdInput();
+  else onCopInput();
+  // Re-run split
+  calcSplit();
+}
+
+// ─── Init ───
+buildPeopleGrid();
+buildTipRow();
+calcSplit();
+fetchRate(); // auto-fetch on load
+</script>
+
+</body>
+</html>
